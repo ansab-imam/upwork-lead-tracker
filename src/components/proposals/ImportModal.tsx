@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import { X, Upload, AlertCircle, CheckCircle2, FileText, ChevronRight } from 'lucide-react';
 import type { Column, Row } from '../../types/proposals';
 import { OPTION_COLOR_STYLES } from '../../types/proposals';
+import { parseCSV, type ParsedRow } from '../../utils/csv';
 
 interface ImportModalProps {
   columns: Column[];
@@ -12,46 +13,6 @@ interface ImportModalProps {
 }
 
 type Step = 'upload' | 'map' | 'preview';
-
-interface ParsedRow {
-  [key: string]: string;
-}
-
-function parseCSV(text: string): { headers: string[]; rows: ParsedRow[] } {
-  const lines = text.trim().split(/\r?\n/);
-  if (lines.length < 1) return { headers: [], rows: [] };
-
-  // Parse a single CSV line handling quoted fields
-  const parseLine = (line: string): string[] => {
-    const fields: string[] = [];
-    let current = '';
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') {
-        if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
-        else inQuotes = !inQuotes;
-      } else if (ch === ',' && !inQuotes) {
-        fields.push(current.trim());
-        current = '';
-      } else {
-        current += ch;
-      }
-    }
-    fields.push(current.trim());
-    return fields;
-  };
-
-  const headers = parseLine(lines[0]);
-  const rows = lines.slice(1).filter(l => l.trim()).map(line => {
-    const vals = parseLine(line);
-    const row: ParsedRow = {};
-    headers.forEach((h, i) => { row[h] = vals[i] ?? ''; });
-    return row;
-  });
-
-  return { headers, rows };
-}
 
 export const ImportModal: React.FC<ImportModalProps> = ({ columns, existingRows, onImport, onClose, hideId = false }) => {
   const [step, setStep]               = useState<Step>('upload');

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { X, Upload, FileText, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import type { LAColumn } from '../../types/leadAnalysis';
+import { parseCSV, type ParsedRow } from '../../utils/csv';
 
 interface ImportLAModalProps {
   laColumns: LAColumn[];        // only local columns will be shown for mapping
@@ -10,33 +11,6 @@ interface ImportLAModalProps {
 }
 
 type Step = 'upload' | 'map' | 'preview';
-
-interface ParsedRow { [key: string]: string; }
-
-function parseCSV(text: string): { headers: string[]; rows: ParsedRow[] } {
-  const lines = text.trim().split(/\r?\n/);
-  if (!lines.length) return { headers: [], rows: [] };
-  const parseLine = (line: string) => {
-    const fields: string[] = [];
-    let cur = '', inQ = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') { if (inQ && line[i+1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
-      else if (ch === ',' && !inQ) { fields.push(cur.trim()); cur = ''; }
-      else cur += ch;
-    }
-    fields.push(cur.trim());
-    return fields;
-  };
-  const headers = parseLine(lines[0]);
-  const rows = lines.slice(1).filter(l => l.trim()).map(line => {
-    const vals = parseLine(line);
-    const row: ParsedRow = {};
-    headers.forEach((h, i) => { row[h] = vals[i] ?? ''; });
-    return row;
-  });
-  return { headers, rows };
-}
 
 export const ImportLAModal: React.FC<ImportLAModalProps> = ({
   laColumns, existingUniqueIds, onImport, onClose,
